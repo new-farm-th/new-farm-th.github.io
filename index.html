@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#153e31">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ลุงเขียว">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>ลุงเขียว</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#f4f6ee;color:#1f3a2f;font:18px/1.5 -apple-system,"Sukhumvit Set","Thonburi",Tahoma,sans-serif}
+button,input,select{font:inherit}
+header{background:#153e31;color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+header h1{margin:0;font-size:22px}
+header small{color:#c6dccd;font-size:14px}
+main{padding:14px 14px calc(env(safe-area-inset-bottom) + 90px);max-width:640px;margin:auto}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.big button{border:0;border-radius:16px;padding:20px 8px;font-size:21px;font-weight:700;color:#fff;min-height:92px}
+.b-income{background:#2b7a4b}.b-expense{background:#a4502c}.b-credit{background:#b7791f}.b-payshop{background:#3d5a80}
+.big button span{display:block;font-size:14px;font-weight:400;opacity:.9}
+.card{background:#fff;border:1px solid #dde4d6;border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 6px;font-size:18px}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eef1ea}
+.kv:last-child{border:0}
+.kv b{font-variant-numeric:tabular-nums}
+.pos{color:#22703f}.neg{color:#9b4426}.owe{color:#8a5a00}
+.muted{color:#5f7065;font-size:14px}
+.seg{display:flex;background:#e6ecdd;border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;padding:9px 4px;border-radius:8px;font-size:16px}
+.seg .on{background:#fff;font-weight:700;box-shadow:0 1px 2px #0002}
+.line{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #eef1ea}
+.line:last-child{border:0}
+.line .t{flex:1;min-width:0}
+.line .t small{display:block;color:#5f7065;font-size:13px}
+.line b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.line.void{opacity:.45;text-decoration:line-through}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #dde4d6;display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:10px 2px 8px;font-size:14px;color:#56685c}
+nav button.on{color:#153e31;font-weight:700}
+nav button i{display:block;font-style:normal;font-size:22px}
+dialog{border:0;border-radius:18px;width:min(560px,96vw);padding:16px;max-height:92dvh}
+dialog::backdrop{background:#0b2419b3}
+form{display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:15px;font-weight:700}
+input,select{width:100%;padding:12px;border:1px solid #b8c7b8;border-radius:10px;background:#fff;color:#1f3a2f}
+input.amt{font-size:30px;font-weight:700;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid #c8d4c4;background:#f3f6ee;border-radius:20px;padding:6px 12px;font-size:15px}
+.chips button.on{background:#153e31;color:#fff;border-color:#153e31}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.btn{border:0;border-radius:12px;padding:14px;font-size:18px;font-weight:700;background:#153e31;color:#fff;width:100%}
+.btn2{border:0;border-radius:12px;padding:12px;font-size:16px;background:#e6ecdd;color:#1f3a2f;width:100%}
+.link{border:0;background:none;color:#2b6146;font-weight:700;padding:6px}
+.warn{background:#fff4dc;border:1px solid #f0d48a;border-radius:12px;padding:10px 12px;font-size:15px;margin-bottom:12px}
+.err{color:#a3361b;font-size:15px;min-height:1em}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#153e31;color:#fff;padding:10px 18px;border-radius:12px;z-index:9;font-size:16px}
+.toast:empty{display:none}
+details summary{cursor:pointer;color:#2b6146;font-weight:700;font-size:15px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div><h1>🌿 ลุงเขียว</h1><small id="sub">สมุดสวน</small></div><small id="net"></small></header>
+<main id="view"></main>
+<nav id="nav"></nav>
+<dialog id="dlg"><form id="form" novalidate></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script>
+'use strict';
+/* ===== Storage ===== */
+const KEY = 'lungkhiao-v1';
+const $ = id => document.getElementById(id);
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x'.repeat(32).replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok' }).format(new Date());
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const baht = v => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('th-TH', { maximumFractionDigits: 2 }) + ' ฿';
+const thaiDate = d => new Date(d + 'T12:00:00+07:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'Asia/Bangkok' });
+const thaiMonth = m => new Date(m + '-15T12:00:00+07:00').toLocaleDateString('th-TH', { month: 'long', year: 'numeric', timeZone: 'Asia/Bangkok' });
+const toSatang = v => Math.round(Number(v) * 100);
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; }
+}
+let db = load() || { role: '', events: [], sent: [], lastSentAt: 0, farm: 'สวนจันทบุรี' };
+function persist() {
+  localStorage.setItem(KEY, JSON.stringify(db));
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* ===== Domain =====
+ * Each change is an append-only event (history is kept).
+ * kind: income   = money in (cash +)
+ *       expense  = paid cash (cash -, cost +)
+ *       credit   = bought on credit (cost +, shop debt +, cash unchanged)
+ *       payshop  = paid a shop debt (cash -, shop debt -, NOT a new cost)
+ */
+const KINDS = {
+  income:  { label: 'รับเงิน', sign: 1, cls: 'pos', btn: 'b-income', hint: 'ขายผลผลิต / เงินเข้า' },
+  expense: { label: 'จ่ายเงิน', sign: -1, cls: 'neg', btn: 'b-expense', hint: 'จ่ายสดค่าของ ค่าแรง' },
+  credit:  { label: 'ซื้อเชื่อ', sign: -1, cls: 'owe', btn: 'b-credit', hint: 'เอาของก่อน จ่ายทีหลัง' },
+  payshop: { label: 'จ่ายหนี้ร้าน', sign: -1, cls: 'neg', btn: 'b-payshop', hint: 'จ่ายยอดค้างร้าน' }
+};
+const NOTES = {
+  income: ['ขายยาง', 'ขายทุเรียน', 'ขายมังคุด', 'ขายลองกอง'],
+  expense: ['ค่าแรงคนงาน', 'น้ำมัน', 'ปุ๋ย', 'ยา/สารเคมี', 'ค่าไฟ/น้ำ', 'ซ่อม', 'ดอกเบี้ย'],
+  credit: ['ปุ๋ย', 'ยา/สารเคมี', 'น้ำมัน', 'อุปกรณ์'],
+  payshop: []
+};
+const CROPS = ['ยังไม่ระบุ', 'ส่วนกลาง', 'ทุเรียน', 'มังคุด', 'ลองกอง', 'ยางพารา'];
+const PLOTS = ['ยังไม่ระบุ', 'ชะนาบ', 'บ้าน'];
+
+// Latest version of every entry (keyed by entry id "eid").
+function current() {
+  const map = new Map();
+  for (const e of db.events) {
+    const prev = map.get(e.eid);
+    if (!prev || e.v > prev.v || (e.v === prev.v && e.at > prev.at)) map.set(e.eid, e);
+  }
+  return [...map.values()].sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
+}
+const live = () => current().filter(e => !e.void);
+function historyOf(eid) { return db.events.filter(e => e.eid === eid).sort((a, b) => a.v - b.v); }
+
+function shopBalances(list = live()) {
+  const m = new Map();
+  for (const e of list) {
+    if (e.kind !== 'credit' && e.kind !== 'payshop') continue;
+    const s = e.shop || 'ไม่ระบุร้าน';
+    m.set(s, (m.get(s) || 0) + (e.kind === 'credit' ? toSatang(e.amount) : -toSatang(e.amount)));
+  }
+  return [...m].map(([shop, sat]) => [shop, sat / 100]);
+}
+function totals(list) {
+  let cashIn = 0, cashOut = 0, cost = 0;
+  for (const e of list) {
+    const a = toSatang(e.amount);
+    if (e.kind === 'income') cashIn += a;
+    if (e.kind === 'expense') { cashOut += a; cost += a; }
+    if (e.kind === 'credit') cost += a;
+    if (e.kind === 'payshop') cashOut += a;
+  }
+  return { cashIn: cashIn / 100, cashOut: cashOut / 100, cost: cost / 100 };
+}
+const pending = () => db.events.filter(e => !db.sent.includes(e.id));
+const pendingCount = () => new Set(pending().map(e => e.eid)).size;
+
+/* ===== UI state ===== */
+let tab = 'home', scope = 'สวน', month = today().slice(0, 7);
+const viewer = () => db.role === 'viewer';
+
+function toast(s) { $('toast').textContent = s; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').textContent = '', 2600); }
+
+function navBar() {
+  const items = viewer()
+    ? [['home', '📊', 'ภาพรวม'], ['list', '📒', 'รายการ'], ['shops', '🏪', 'หนี้ร้าน'], ['more', '⚙️', 'ข้อมูล']]
+    : [['home', '🏠', 'หน้าแรก'], ['list', '📒', 'รายการ'], ['shops', '🏪', 'หนี้ร้าน'], ['more', '📤', 'ส่งแน็ก']];
+  $('nav').innerHTML = items.map(([k, i, t]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}"><i>${i}</i>${t}</button>`).join('');
+}
+
+function scopeSeg() {
+  return `<div class="seg" style="margin-bottom:12px">${['สวน', 'บ้าน', 'ทั้งหมด'].map(s => `<button data-scope="${s}" class="${scope === s ? 'on' : ''}">${s === 'ทั้งหมด' ? 'ทั้งหมด' : 'เงิน' + s}</button>`).join('')}</div>`;
+}
+const inScope = e => scope === 'ทั้งหมด' || e.scope === scope;
+
+function lineHTML(e, clickable = true) {
+  const k = KINDS[e.kind];
+  const meta = [thaiDate(e.date), k.label, e.scope, e.shop && 'ร้าน ' + e.shop, e.crop && e.crop !== 'ยังไม่ระบุ' && e.crop, e.plot && e.plot !== 'ยังไม่ระบุ' && 'แปลง' + e.plot, e.v > 1 && 'แก้ไข ' + (e.v - 1) + ' ครั้ง', !db.sent.includes(e.id) && !viewer() && '⏳ รอส่ง'].filter(Boolean).map(esc).join(' · ');
+  return `<div class="line ${e.void ? 'void' : ''}" ${clickable ? `data-open="${e.eid}"` : ''}><div class="t">${esc(e.note || k.label)}<small>${meta}</small></div><b class="${k.cls}">${k.sign > 0 ? '+' : '−'}${baht(Number(e.amount))}</b></div>`;
+}
+
+function render() {
+  if (!db.role) return renderWelcome();
+  navBar();
+  $('sub').textContent = viewer() ? 'โหมดแน็ก · ดูอย่างเดียว' : 'สมุดสวน · ' + thaiDate(today());
+  const p = pendingCount();
+  $('net').textContent = viewer() ? '' : (p ? `⏳ รอส่งแน็ก ${p}` : '✓ ส่งครบแล้ว');
+  const v = $('view');
+  if (tab === 'home') v.innerHTML = homeHTML();
+  if (tab === 'list') v.innerHTML = listHTML();
+  if (tab === 'shops') v.innerHTML = shopsHTML();
+  if (tab === 'more') v.innerHTML = viewer() ? viewerMoreHTML() : sendHTML();
+  const m = $('month'); if (m) m.onchange = ev => { month = ev.target.value || today().slice(0, 7); render(); };
+}
+
+function installHint() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (!ios || standalone) return '';
+  return `<div class="warn">📲 <b>ติดตั้งลงหน้าจอก่อนใช้จริง:</b> กดปุ่มแชร์ (สี่เหลี่ยมมีลูกศรขึ้น) ด้านล่าง Safari → เลือก <b>เพิ่มไปยังหน้าจอโฮม</b> แล้วเปิดลุงเขียวจากไอคอนทุกครั้ง (ข้อมูลใน Safari กับในไอคอนแยกกัน)</div>`;
+}
+
+function homeHTML() {
+  const all = live().filter(inScope);
+  const mon = all.filter(e => e.date.startsWith(month));
+  const t = totals(mon);
+  const owe = shopBalances().reduce((s, [, b]) => s + b, 0);
+  const first = live().map(e => e.date).sort()[0];
+  const btns = viewer() ? '' : `<div class="big">${Object.entries(KINDS).map(([k, x]) => `<button class="${x.btn}" data-new="${k}">${x.label}<span>${x.hint}</span></button>`).join('')}</div>`;
+  return installHint() + btns + scopeSeg() + `
+  <div class="card"><div class="row"><h2>${esc(thaiMonth(month))}</h2><input id="month" type="month" value="${month}" style="width:auto;padding:6px"></div>
+    <div class="kv"><span>เงินเข้า</span><b class="pos">${baht(t.cashIn)}</b></div>
+    <div class="kv"><span>เงินออก (จ่ายจริง)</span><b class="neg">${baht(t.cashOut)}</b></div>
+    <div class="kv"><span>เงินสดเปลี่ยน</span><b class="${t.cashIn - t.cashOut >= 0 ? 'pos' : 'neg'}">${baht(t.cashIn - t.cashOut)}</b></div>
+    <div class="kv"><span>ต้นทุน (รวมของซื้อเชื่อ)</span><b class="neg">${baht(t.cost)}</b></div>
+    <div class="kv"><span>รายรับ − ต้นทุน</span><b class="${t.cashIn - t.cost >= 0 ? 'pos' : 'neg'}">${baht(t.cashIn - t.cost)}</b></div>
+    <div class="kv"><span>ค้างร้านทั้งหมดตอนนี้</span><b class="owe">${baht(owe)}</b></div>
+    <p class="muted" style="margin:6px 0 0">${first ? 'เริ่มจดตั้งแต่ ' + thaiDate(first) + ' · ตัวเลขยังไม่ครบทั้งฤดู' : 'ยังไม่มีรายการ เริ่มจดได้เลย'}</p>
+  </div>
+  <div class="card"><h2>ล่าสุด</h2>${all.slice(0, 5).map(e => lineHTML(e)).join('') || '<p class="muted">ยังไม่มีรายการ</p>'}</div>`;
+}
+
+function listHTML() {
+  const items = current().filter(inScope).filter(e => e.date.startsWith(month));
+  const byCrop = new Map();
+  for (const e of items) if (!e.void && (e.kind === 'expense' || e.kind === 'credit') && e.scope === 'สวน') byCrop.set(e.crop || 'ยังไม่ระบุ', (byCrop.get(e.crop || 'ยังไม่ระบุ') || 0) + toSatang(e.amount));
+  return scopeSeg() + `<div class="card"><div class="row"><h2>${items.length} รายการ</h2><input id="month" type="month" value="${month}" style="width:auto;padding:6px"></div>
+  ${items.map(e => lineHTML(e)).join('') || '<p class="muted">ไม่มีรายการในเดือนนี้</p>'}</div>
+  ${byCrop.size ? `<div class="card"><h2>ต้นทุนสวนแยกพืช (เดือนนี้)</h2>${[...byCrop].map(([c, s]) => `<div class="kv"><span>${esc(c)}</span><b>${baht(s / 100)}</b></div>`).join('')}<p class="muted" style="margin:6px 0 0">"ยังไม่ระบุ" และ "ส่วนกลาง" ยังไม่ได้ปันส่วนเข้าพืช</p></div>` : ''}`;
+}
+
+function shopsHTML() {
+  const bal = shopBalances();
+  return `<div class="card"><h2>ยอดค้างร้าน</h2>${bal.length ? bal.map(([s, b]) => `<div class="kv"><span>${esc(s)}</span><span><b class="owe">${baht(b)}</b>${!viewer() && b > 0 ? ` <button class="link" data-payshop="${esc(s)}">จ่าย</button>` : ''}</span></div>`).join('') : '<p class="muted">ยังไม่มีหนี้ร้าน</p>'}</div>
+  <p class="muted">ซื้อเชื่อ = นับเป็นต้นทุนทันที แต่เงินสดยังไม่ลด · จ่ายหนี้ร้าน = เงินสดลด แต่ไม่นับต้นทุนซ้ำ</p>`;
+}
+
+function sendHTML() {
+  const p = pendingCount();
+  return `<div class="card"><h2>ส่งข้อมูลให้แน็ก</h2>
+    <p>${p ? `มี <b>${p}</b> รายการที่แน็กยังไม่ได้รับ` : 'แน็กได้รับข้อมูลครบแล้ว ✓'}</p>
+    <p class="muted">ต้องมีเน็ต กดปุ่มแล้วเลือก LINE → ส่งให้แน็ก ส่งซ้ำได้ ไม่ทำให้รายการซ้ำ</p>
+    <button class="btn" data-act="send">📤 ส่งให้แน็กทาง LINE</button>
+    ${db.lastSentAt ? `<p class="muted">ส่งล่าสุด ${new Date(db.lastSentAt).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' })}</p>` : ''}
+  </div>
+  <div class="card"><h2>สำรองข้อมูล</h2><p class="muted">ข้อมูลอยู่ในมือถือเครื่องนี้ ถ้าลบแอปหรือล้าง Safari ข้อมูลจะหาย ส่งให้แน็กบ่อย ๆ ถือเป็นการสำรองไปด้วย</p>
+  <button class="btn2" data-act="csv">ส่งออกตาราง CSV</button></div>`;
+}
+
+function viewerMoreHTML() {
+  return `<div class="card"><h2>รับข้อมูลจากเพื่อน</h2><p class="muted">บันทึกไฟล์ที่เพื่อนส่งมาทาง LINE แล้วเลือกไฟล์ที่นี่ เปิดไฟล์เดิมซ้ำได้ รายการจะไม่ซ้ำ</p>
+  <label class="btn" style="text-align:center">📥 เลือกไฟล์ลุงเขียว (.json)<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+  <p class="muted">มีข้อมูล ${current().length} รายการ · ${db.events.length} ประวัติการบันทึก</p></div>
+  <div class="card"><button class="btn2" data-act="csv">ส่งออกตาราง CSV</button></div>`;
+}
+
+function renderWelcome() {
+  $('nav').innerHTML = ''; $('net').textContent = '';
+  $('view').innerHTML = installHint() + `<div class="card"><h2>ยินดีต้อนรับสู่ลุงเขียว</h2><p>เครื่องนี้เป็นของใคร?</p>
+  <button class="btn" data-role="owner" style="margin-bottom:10px">👨‍🌾 เจ้าของสวน (จดบัญชี)</button>
+  <button class="btn2" data-role="viewer">👀 แน็ก (ดูข้อมูลที่เพื่อนส่งมา)</button>
+  <p class="muted">เลือกครั้งเดียว เปลี่ยนภายหลังไม่ได้ในเครื่องนี้</p></div>`;
+}
+
+/* ===== Entry form ===== */
+function openForm(kind, base, presetShop) {
+  if (viewer()) return;
+  const e = base || { kind, scope: 'สวน', date: today(), crop: 'ยังไม่ระบุ', plot: 'ยังไม่ระบุ', note: '', shop: presetShop || '' };
+  kind = e.kind;
+  const k = KINDS[kind];
+  const shops = shopBalances().map(([s]) => s);
+  const owed = new Map(shopBalances());
+  const shopField = (kind === 'credit' || kind === 'payshop')
+    ? `<label>ร้าน<input name="shop" list="shoplist" required maxlength="60" value="${esc(e.shop)}" placeholder="ชื่อร้าน เช่น ร้านปุ๋ยเจ๊หน่อย"><datalist id="shoplist">${shops.map(s => `<option value="${esc(s)}">`).join('')}</datalist></label>${shops.length ? `<div class="chips">${shops.map(s => `<button type="button" data-shopchip="${esc(s)}">${esc(s)}${kind === 'payshop' ? ' (' + baht(owed.get(s)) + ')' : ''}</button>`).join('')}</div>` : ''}` : '';
+  const amt = base ? base.amount : (kind === 'payshop' && presetShop && owed.get(presetShop) > 0 ? owed.get(presetShop) : '');
+  $('form').innerHTML = `<div class="row"><h2 style="margin:0">${base ? 'แก้ไข: ' : ''}${k.label}</h2><button type="button" class="link" data-act="close">✕ ปิด</button></div>
+    <label>จำนวนเงิน (บาท)<input class="amt" name="amount" inputmode="decimal" autocomplete="off" required value="${amt}"></label>
+    ${shopField}
+    ${kind !== 'payshop' ? `<label>เรื่อง<input name="note" maxlength="80" value="${esc(e.note)}" placeholder="แตะเลือกด้านล่าง หรือพิมพ์เอง"></label><div class="chips">${NOTES[kind].map(n => `<button type="button" data-note="${esc(n)}" class="${e.note === n ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>` : ''}
+    <div class="seg">${['สวน', 'บ้าน'].map(s => `<button type="button" data-fscope="${s}" class="${e.scope === s ? 'on' : ''}">เงิน${s}</button>`).join('')}</div>
+    <input type="hidden" name="scope" value="${esc(e.scope)}">
+    <details ${base && (e.crop !== 'ยังไม่ระบุ' || e.plot !== 'ยังไม่ระบุ' || e.date !== today()) ? 'open' : ''}><summary>วันที่ / พืช / แปลง (ไม่ใส่ก็ได้)</summary>
+      <div style="display:grid;gap:10px;margin-top:10px">
+      <label>วันที่<input type="date" name="date" value="${esc(e.date)}" max="${today()}"></label>
+      ${kind !== 'payshop' ? `<label>พืช<select name="crop">${CROPS.map(c => `<option ${c === e.crop ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+      <label>แปลง<select name="plot">${PLOTS.map(c => `<option ${c === e.plot ? 'selected' : ''}>${c}</option>`).join('')}</select></label>` : ''}
+      </div></details>
+    <div class="err" id="err"></div>
+    <button class="btn" type="submit">💾 บันทึก</button>
+    ${base ? `<button type="button" class="btn2" data-act="void" style="color:#a3361b">ยกเลิกรายการนี้</button>` : ''}`;
+  const f = $('form');
+  f.onsubmit = ev => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(f));
+    const amount = Number(String(d.amount).replace(/[,\s฿]/g, ''));
+    if (!(amount > 0) || amount > 99999999 || Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-6) return $('err').textContent = 'ใส่จำนวนเงินให้ถูกต้อง';
+    if ((kind === 'credit' || kind === 'payshop') && !String(d.shop || '').trim()) return $('err').textContent = 'ใส่ชื่อร้าน';
+    if (kind === 'payshop') {
+      const shop = d.shop.trim();
+      const already = base && base.shop === shop ? toSatang(base.amount) : 0;
+      const left = Math.round((owed.get(shop) || 0) * 100) + already;
+      if (toSatang(amount) > left) return $('err').textContent = `ร้านนี้ค้างอยู่ ${baht(left / 100)} จ่ายเกินยอดค้างไม่ได้`;
+    }
+    const ev2 = {
+      id: uid(), eid: base ? base.eid : uid(), v: base ? base.v + 1 : 1, at: Date.now(),
+      kind, amount: Math.round(amount * 100) / 100, scope: d.scope === 'บ้าน' ? 'บ้าน' : 'สวน',
+      date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : today(),
+      note: String(d.note || '').trim().slice(0, 80), shop: String(d.shop || '').trim().slice(0, 60),
+      crop: CROPS.includes(d.crop) ? d.crop : 'ยังไม่ระบุ', plot: PLOTS.includes(d.plot) ? d.plot : 'ยังไม่ระบุ', void: false
+    };
+    if (kind !== 'credit' && kind !== 'payshop') ev2.shop = '';
+    db.events.push(ev2); persist();
+    $('dlg').close(); render(); toast('✓ บันทึกแล้ว');
+  };
+  f.onclick = ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.note) { f.note.value = b.dataset.note; f.querySelectorAll('[data-note]').forEach(x => x.classList.toggle('on', x === b)); }
+    if (b.dataset.shopchip) { f.shop.value = b.dataset.shopchip; if (kind === 'payshop' && !base) f.amount.value = owed.get(b.dataset.shopchip) || ''; }
+    if (b.dataset.fscope) { f.scope.value = b.dataset.fscope; f.querySelectorAll('[data-fscope]').forEach(x => x.classList.toggle('on', x === b)); }
+    if (b.dataset.act === 'close') $('dlg').close();
+    if (b.dataset.act === 'void' && confirmVoid(base)) { $('dlg').close(); }
+  };
+  $('dlg').showModal();
+  if (!base) setTimeout(() => f.amount.focus(), 50);
+}
+
+function confirmVoid(base) {
+  if (base.kind === 'credit') {
+    const left = (new Map(shopBalances()).get(base.shop) || 0) - Number(base.amount);
+    if (left < -0.001) { $('err').textContent = 'ยกเลิกไม่ได้ เพราะจ่ายหนี้ร้านนี้ไปแล้ว ให้ยกเลิกรายการจ่ายหนี้ร้านก่อน'; return false; }
+  }
+  if (!confirm('ยกเลิกรายการนี้? (ประวัติยังเก็บไว้)')) return false;
+  db.events.push({ ...base, id: uid(), v: base.v + 1, at: Date.now(), void: true });
+  persist(); render(); toast('ยกเลิกรายการแล้ว');
+  return true;
+}
+
+function openDetail(eid) {
+  const cur = current().find(e => e.eid === eid);
+  const hist = historyOf(eid);
+  $('form').innerHTML = `<div class="row"><h2 style="margin:0">รายละเอียด</h2><button type="button" class="link" data-act="close">✕ ปิด</button></div>
+  ${lineHTML(cur, false)}
+  <details ${hist.length > 1 ? 'open' : ''}><summary>ประวัติ ${hist.length} ครั้ง</summary>${hist.map(h => `<div class="muted">ครั้งที่ ${h.v} · ${new Date(h.at).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' })} · ${h.void ? 'ยกเลิก' : KINDS[h.kind].label + ' ' + baht(Number(h.amount)) + (h.note ? ' · ' + esc(h.note) : '') + (h.shop ? ' · ' + esc(h.shop) : '') + ' · ' + h.scope}</div>`).join('')}</details>
+  ${!viewer() && !cur.void ? '<button type="button" class="btn" data-act="edit">✏️ แก้ไข</button>' : ''}`;
+  $('form').onsubmit = ev => ev.preventDefault();
+  $('form').onclick = ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.act === 'close') $('dlg').close();
+    if (b.dataset.act === 'edit') { $('dlg').close(); openForm(cur.kind, cur); }
+  };
+  $('dlg').showModal();
+}
+
+/* ===== Send / import ===== */
+function exportPayload() {
+  return JSON.stringify({ app: 'lungkhiao', format: 1, exportedAt: Date.now(), events: db.events });
+}
+async function sendToNaek() {
+  const ids = db.events.map(e => e.id);
+  const name = 'ลุงเขียว-' + today() + '.json';
+  const file = new File([exportPayload()], name, { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'ข้อมูลลุงเขียว' });
+    } else {
+      download(file, name);
+      if (!confirm('ดาวน์โหลดไฟล์แล้ว ส่งไฟล์นี้ให้แน็กแล้วใช่ไหม?')) return;
+    }
+    db.sent = [...new Set([...db.sent, ...ids])]; db.lastSentAt = Date.now(); persist(); render(); toast('✓ ส่งแล้ว');
+  } catch (err) {
+    if (err && err.name === 'AbortError') return toast('ยังไม่ได้ส่ง');
+    toast('ส่งไม่สำเร็จ ลองใหม่อีกครั้ง');
+  }
+}
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function validEvent(e) {
+  return e && typeof e.id === 'string' && typeof e.eid === 'string' && Number.isInteger(e.v) && e.v > 0 && KINDS[e.kind] &&
+    Number(e.amount) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && ['สวน', 'บ้าน'].includes(e.scope) && Number.isFinite(e.at);
+}
+async function importFile(file) {
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.app !== 'lungkhiao' || !Array.isArray(data.events)) throw 0;
+    const have = new Set(db.events.map(e => e.id));
+    let added = 0;
+    for (const e of data.events) if (validEvent(e) && !have.has(e.id)) { db.events.push(e); have.add(e.id); added++; }
+    persist(); render(); toast(added ? `รับข้อมูลใหม่ ${added} รายการ` : 'ไม่มีข้อมูลใหม่ (ไฟล์นี้เคยเปิดแล้ว)');
+  } catch { toast('ไฟล์นี้ไม่ใช่ข้อมูลลุงเขียว'); }
+}
+function exportCsv() {
+  const head = ['วันที่', 'ประเภท', 'บัญชี', 'เรื่อง', 'ร้าน', 'พืช', 'แปลง', 'บาท', 'สถานะ', 'แก้ไขครั้งที่'];
+  const rows = current().map(e => [e.date, KINDS[e.kind].label, e.scope, e.note, e.shop, e.crop, e.plot, e.amount, e.void ? 'ยกเลิก' : 'ใช้งาน', e.v]);
+  const csv = '﻿' + [head, ...rows].map(r => r.map(v => '"' + String(v ?? '').replace(/^[=+@\-\t\r]/, "'$&").replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'ลุงเขียว-' + today() + '.csv');
+}
+
+/* ===== Events ===== */
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b || b.closest('#form')) return;
+  if (b.dataset.role) { db.role = b.dataset.role; persist(); tab = 'home'; render(); }
+  if (b.dataset.tab) { tab = b.dataset.tab; render(); scrollTo(0, 0); }
+  if (b.dataset.scope) { scope = b.dataset.scope; render(); }
+  if (b.dataset.new) openForm(b.dataset.new);
+  if (b.dataset.payshop) openForm('payshop', null, b.dataset.payshop);
+  if (b.dataset.act === 'send') sendToNaek();
+  if (b.dataset.act === 'csv') exportCsv();
+});
+document.addEventListener('click', ev => { const l = ev.target.closest('[data-open]'); if (l && !l.closest('#form')) openDetail(l.dataset.open); });
+document.addEventListener('change', ev => { if (ev.target.id === 'importFile' && ev.target.files[0]) { importFile(ev.target.files[0]); ev.target.value = ''; } });
+window.addEventListener('storage', () => { db = load() || db; render(); });
+
+render();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
