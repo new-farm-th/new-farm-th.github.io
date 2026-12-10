@@ -7,18 +7,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="ลุงเขียว">
+<meta name="apple-mobile-web-app-title" content="New-Farm">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>ลุงเขียว</title>
+<title>New-Farm</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:#f4f6ee;color:#1f3a2f;font:18px/1.5 -apple-system,"Sukhumvit Set","Thonburi",Tahoma,sans-serif}
 button,input,select{font:inherit}
-header{background:#153e31;color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-header h1{margin:0;font-size:22px}
-header small{color:#c6dccd;font-size:14px}
+header{background:#153e31;color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;min-height:64px}
+header h1{grid-column:2;margin:0;font-size:24px;letter-spacing:.3px;white-space:nowrap}
+header .who{grid-column:3;justify-self:end;text-align:right;color:#c6dccd;font-size:13px;line-height:1.3}
 main{padding:14px 14px calc(env(safe-area-inset-bottom) + 90px);max-width:640px;margin:auto}
 .big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
 .big button{border:0;border-radius:16px;padding:20px 8px;font-size:21px;font-weight:700;color:#fff;min-height:92px}
@@ -26,7 +26,7 @@ main{padding:14px 14px calc(env(safe-area-inset-bottom) + 90px);max-width:640px;
 .big button span{display:block;font-size:14px;font-weight:400;opacity:.9}
 .card{background:#fff;border:1px solid #dde4d6;border-radius:14px;padding:14px;margin-bottom:12px}
 .card h2{margin:0 0 6px;font-size:18px}
-.kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eef1ea}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eef1ea}
 .kv:last-child{border:0}
 .kv b{font-variant-numeric:tabular-nums}
 .pos{color:#22703f}.neg{color:#9b4426}.owe{color:#8a5a00}
@@ -56,25 +56,29 @@ input.amt{font-size:30px;font-weight:700;text-align:right}
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .btn{border:0;border-radius:12px;padding:14px;font-size:18px;font-weight:700;background:#153e31;color:#fff;width:100%}
 .btn2{border:0;border-radius:12px;padding:12px;font-size:16px;background:#e6ecdd;color:#1f3a2f;width:100%}
+.btn:disabled{opacity:.6}
 .link{border:0;background:none;color:#2b6146;font-weight:700;padding:6px}
 .warn{background:#fff4dc;border:1px solid #f0d48a;border-radius:12px;padding:10px 12px;font-size:15px;margin-bottom:12px}
+.info{background:#e8f0f7;border:1px solid #b9cde0;border-radius:12px;padding:10px 12px;font-size:15px;margin-bottom:12px}
 .err{color:#a3361b;font-size:15px;min-height:1em}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#153e31;color:#fff;padding:10px 18px;border-radius:12px;z-index:9;font-size:16px}
 .toast:empty{display:none}
+.login{max-width:420px;margin:24px auto}
+.login h2{font-size:24px;margin:0 0 12px}
+.tag{display:inline-block;font-size:12px;border-radius:20px;background:#e8efd6;color:#435b35;padding:1px 8px;margin-left:6px;vertical-align:middle}
 details summary{cursor:pointer;color:#2b6146;font-weight:700;font-size:15px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header><div><h1>🌿 ลุงเขียว</h1><small id="sub">สมุดสวน</small></div><small id="net"></small></header>
+<header><h1>New-Farm</h1><div class="who" id="who"></div></header>
 <main id="view"></main>
 <nav id="nav"></nav>
 <dialog id="dlg"><form id="form" novalidate></form></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script>
 'use strict';
-/* ===== Storage ===== */
-const KEY = 'lungkhiao-v1';
+/* ===== Helpers ===== */
 const $ = id => document.getElementById(id);
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x'.repeat(32).replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok' }).format(new Date());
@@ -82,16 +86,65 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const baht = v => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('th-TH', { maximumFractionDigits: 2 }) + ' ฿';
 const thaiDate = d => new Date(d + 'T12:00:00+07:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'Asia/Bangkok' });
 const thaiMonth = m => new Date(m + '-15T12:00:00+07:00').toLocaleDateString('th-TH', { month: 'long', year: 'numeric', timeZone: 'Asia/Bangkok' });
+const thaiTime = t => new Date(t).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' });
 const toSatang = v => Math.round(Number(v) * 100);
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 
-function load() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; }
+/* ===== Storage =====
+ * KEY (v2) = { v:2, users:[], books:{userId:{events,sent,lastSentAt}}, imports:{sourceId:{name,events}}, session }
+ * Everything lives on this device only. Login is a local lock, not server security.
+ */
+const KEY = 'newfarm-v2', OLD_KEY = 'lungkhiao-v1';
+const ADMIN_ID = 'admin';
+let store = null;
+function emptyBook() { return { events: [], sent: [], lastSentAt: 0 }; }
+function loadStore() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2) return s; } catch {}
+  return null;
 }
-let db = load() || { role: '', events: [], sent: [], lastSentAt: 0, farm: 'สวนจันทบุรี' };
-function persist() {
-  localStorage.setItem(KEY, JSON.stringify(db));
-}
+function persist() { localStorage.setItem(KEY, JSON.stringify(store)); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+async function hashPw(password, salt) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations: 100000, hash: 'SHA-256' }, key, 256));
+}
+async function makeUser(id, username, name, password, role) {
+  const salt = uid();
+  return { id, username: username.toLowerCase(), name, role, salt, hash: await hashPw(password, salt), created: Date.now(), defaultPw: password === 'admin' };
+}
+
+// First run: create admin/admin and move any old v1 data into admin's book.
+async function initStore() {
+  store = loadStore();
+  if (store) return;
+  store = { v: 2, users: [await makeUser(ADMIN_ID, 'admin', 'ผู้ดูแลระบบ', 'admin', 'admin')], books: { [ADMIN_ID]: emptyBook() }, imports: {}, session: null };
+  try {
+    const old = JSON.parse(localStorage.getItem(OLD_KEY));
+    if (old && Array.isArray(old.events) && old.events.length) {
+      if (old.role === 'viewer') store.imports.legacy = { name: 'ข้อมูลเดิม (รับมา)', events: old.events };
+      else store.books[ADMIN_ID] = { events: old.events, sent: old.sent || [], lastSentAt: old.lastSentAt || 0 };
+    }
+  } catch {}
+  persist();
+}
+
+/* ===== Session & current book ===== */
+const me = () => store.users.find(u => u.id === store.session);
+const isAdmin = () => me()?.role === 'admin';
+let viewing = null; // null = my own book; 'u:<id>' another user's book; 'i:<key>' an imported book
+function currentBook() {
+  if (!viewing) return store.books[store.session] || (store.books[store.session] = emptyBook());
+  if (viewing.startsWith('u:')) return store.books[viewing.slice(2)] || emptyBook();
+  const imp = store.imports[viewing.slice(2)];
+  return imp ? { events: imp.events, sent: [], lastSentAt: 0 } : emptyBook();
+}
+const readOnly = () => !!viewing;
+function viewingName() {
+  if (!viewing) return me()?.name || '';
+  if (viewing.startsWith('u:')) return store.users.find(u => u.id === viewing.slice(2))?.name || '';
+  return store.imports[viewing.slice(2)]?.name || '';
+}
 
 /* ===== Domain =====
  * Each change is an append-only event (history is kept).
@@ -118,14 +171,14 @@ const PLOTS = ['ยังไม่ระบุ', 'ชะนาบ', 'บ้า�
 // Latest version of every entry (keyed by entry id "eid").
 function current() {
   const map = new Map();
-  for (const e of db.events) {
+  for (const e of currentBook().events) {
     const prev = map.get(e.eid);
     if (!prev || e.v > prev.v || (e.v === prev.v && e.at > prev.at)) map.set(e.eid, e);
   }
   return [...map.values()].sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
 }
 const live = () => current().filter(e => !e.void);
-function historyOf(eid) { return db.events.filter(e => e.eid === eid).sort((a, b) => a.v - b.v); }
+function historyOf(eid) { return currentBook().events.filter(e => e.eid === eid).sort((a, b) => a.v - b.v); }
 
 function shopBalances(list = live()) {
   const m = new Map();
@@ -147,19 +200,16 @@ function totals(list) {
   }
   return { cashIn: cashIn / 100, cashOut: cashOut / 100, cost: cost / 100 };
 }
-const pending = () => db.events.filter(e => !db.sent.includes(e.id));
+const pending = () => readOnly() ? [] : currentBook().events.filter(e => !currentBook().sent.includes(e.id));
 const pendingCount = () => new Set(pending().map(e => e.eid)).size;
 
 /* ===== UI state ===== */
 let tab = 'home', scope = 'สวน', month = today().slice(0, 7);
-const viewer = () => db.role === 'viewer';
-
 function toast(s) { $('toast').textContent = s; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').textContent = '', 2600); }
 
 function navBar() {
-  const items = viewer()
-    ? [['home', '📊', 'ภาพรวม'], ['list', '📒', 'รายการ'], ['shops', '🏪', 'หนี้ร้าน'], ['more', '⚙️', 'ข้อมูล']]
-    : [['home', '🏠', 'หน้าแรก'], ['list', '📒', 'รายการ'], ['shops', '🏪', 'หนี้ร้าน'], ['more', '📤', 'ส่งแน็ก']];
+  const items = [['home', '🏠', 'หน้าแรก'], ['list', '📒', 'รายการ'], ['shops', '🏪', 'หนี้ร้าน'], ['more', '👤', 'บัญชี']];
+  if (isAdmin()) items.splice(3, 0, ['users', '👥', 'ผู้ใช้']);
   $('nav').innerHTML = items.map(([k, i, t]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}"><i>${i}</i>${t}</button>`).join('');
 }
 
@@ -170,38 +220,72 @@ const inScope = e => scope === 'ทั้งหมด' || e.scope === scope;
 
 function lineHTML(e, clickable = true) {
   const k = KINDS[e.kind];
-  const meta = [thaiDate(e.date), k.label, e.scope, e.shop && 'ร้าน ' + e.shop, e.crop && e.crop !== 'ยังไม่ระบุ' && e.crop, e.plot && e.plot !== 'ยังไม่ระบุ' && 'แปลง' + e.plot, e.v > 1 && 'แก้ไข ' + (e.v - 1) + ' ครั้ง', !db.sent.includes(e.id) && !viewer() && '⏳ รอส่ง'].filter(Boolean).map(esc).join(' · ');
+  const sent = currentBook().sent.includes(e.id);
+  const meta = [thaiDate(e.date), k.label, e.scope, e.shop && 'ร้าน ' + e.shop, e.crop && e.crop !== 'ยังไม่ระบุ' && e.crop, e.plot && e.plot !== 'ยังไม่ระบุ' && 'แปลง' + e.plot, e.v > 1 && 'แก้ไข ' + (e.v - 1) + ' ครั้ง', !sent && !readOnly() && '⏳ รอส่ง'].filter(Boolean).map(esc).join(' · ');
   return `<div class="line ${e.void ? 'void' : ''}" ${clickable ? `data-open="${e.eid}"` : ''}><div class="t">${esc(e.note || k.label)}<small>${meta}</small></div><b class="${k.cls}">${k.sign > 0 ? '+' : '−'}${baht(Number(e.amount))}</b></div>`;
 }
 
 function render() {
-  if (!db.role) return renderWelcome();
+  if (!me()) return renderLogin();
   navBar();
-  $('sub').textContent = viewer() ? 'โหมดแน็ก · ดูอย่างเดียว' : 'สมุดสวน · ' + thaiDate(today());
   const p = pendingCount();
-  $('net').textContent = viewer() ? '' : (p ? `⏳ รอส่งแน็ก ${p}` : '✓ ส่งครบแล้ว');
+  $('who').innerHTML = esc(me().name) + (readOnly() ? '' : `<br>${p ? `⏳ รอส่ง ${p}` : '✓ ส่งครบ'}`);
   const v = $('view');
-  if (tab === 'home') v.innerHTML = homeHTML();
-  if (tab === 'list') v.innerHTML = listHTML();
-  if (tab === 'shops') v.innerHTML = shopsHTML();
-  if (tab === 'more') v.innerHTML = viewer() ? viewerMoreHTML() : sendHTML();
+  const banner = viewBanner();
+  if (tab === 'home') v.innerHTML = banner + homeHTML();
+  if (tab === 'list') v.innerHTML = banner + listHTML();
+  if (tab === 'shops') v.innerHTML = banner + shopsHTML();
+  if (tab === 'users') v.innerHTML = usersHTML();
+  if (tab === 'more') v.innerHTML = accountHTML();
   const m = $('month'); if (m) m.onchange = ev => { month = ev.target.value || today().slice(0, 7); render(); };
+}
+
+function viewBanner() {
+  let h = '';
+  if (isAdmin() && me().defaultPw) h += `<div class="warn">🔑 ยังใช้รหัสผ่านเริ่มต้น <b>admin</b> อยู่ ควรเปลี่ยนที่เมนู <b>บัญชี</b></div>`;
+  if (readOnly()) h += `<div class="info">👀 กำลังดูสมุดของ <b>${esc(viewingName())}</b> (ดูอย่างเดียว แก้ไม่ได้) <button class="link" data-view="">กลับสมุดของฉัน</button></div>`;
+  return h;
 }
 
 function installHint() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   if (!ios || standalone) return '';
-  return `<div class="warn">📲 <b>ติดตั้งลงหน้าจอก่อนใช้จริง:</b> กดปุ่มแชร์ (สี่เหลี่ยมมีลูกศรขึ้น) ด้านล่าง Safari → เลือก <b>เพิ่มไปยังหน้าจอโฮม</b> แล้วเปิดลุงเขียวจากไอคอนทุกครั้ง (ข้อมูลใน Safari กับในไอคอนแยกกัน)</div>`;
+  return `<div class="warn">📲 <b>ติดตั้งลงหน้าจอก่อนใช้จริง:</b> กดปุ่มแชร์ (สี่เหลี่ยมมีลูกศรขึ้น) ด้านล่าง Safari → เลือก <b>เพิ่มไปยังหน้าจอโฮม</b> แล้วเปิด New-Farm จากไอคอนทุกครั้ง (ข้อมูลใน Safari กับในไอคอนแยกกัน)</div>`;
 }
 
+/* ===== Login ===== */
+function renderLogin() {
+  $('nav').innerHTML = ''; $('who').textContent = '';
+  $('view').innerHTML = installHint() + `<div class="card login"><h2>ยินดีต้อนรับ</h2>
+  <form id="loginForm" novalidate>
+    <label>ไอดี<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+    <label>รหัสผ่าน<input name="password" type="password" autocomplete="current-password" required></label>
+    <div class="err" id="loginErr"></div>
+    <button class="btn" type="submit">เข้าสู่ระบบ</button>
+  </form></div>`;
+  const f = $('loginForm');
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const btn = f.querySelector('button'); btn.disabled = true;
+    try {
+      const username = f.username.value.trim().toLowerCase(), password = f.password.value;
+      const u = store.users.find(x => x.username === username);
+      if (!u || await hashPw(password, u.salt) !== u.hash) { $('loginErr').textContent = 'ไอดีหรือรหัสผ่านไม่ถูกต้อง'; return; }
+      store.session = u.id; persist(); viewing = null; tab = 'home'; render(); toast('สวัสดี ' + u.name);
+    } finally { btn.disabled = false; }
+  };
+}
+function logout() { store.session = null; persist(); viewing = null; tab = 'home'; render(); }
+
+/* ===== Pages ===== */
 function homeHTML() {
   const all = live().filter(inScope);
   const mon = all.filter(e => e.date.startsWith(month));
   const t = totals(mon);
   const owe = shopBalances().reduce((s, [, b]) => s + b, 0);
   const first = live().map(e => e.date).sort()[0];
-  const btns = viewer() ? '' : `<div class="big">${Object.entries(KINDS).map(([k, x]) => `<button class="${x.btn}" data-new="${k}">${x.label}<span>${x.hint}</span></button>`).join('')}</div>`;
+  const btns = readOnly() ? '' : `<div class="big">${Object.entries(KINDS).map(([k, x]) => `<button class="${x.btn}" data-new="${k}">${x.label}<span>${x.hint}</span></button>`).join('')}</div>`;
   return installHint() + btns + scopeSeg() + `
   <div class="card"><div class="row"><h2>${esc(thaiMonth(month))}</h2><input id="month" type="month" value="${month}" style="width:auto;padding:6px"></div>
     <div class="kv"><span>เงินเข้า</span><b class="pos">${baht(t.cashIn)}</b></div>
@@ -221,45 +305,94 @@ function listHTML() {
   for (const e of items) if (!e.void && (e.kind === 'expense' || e.kind === 'credit') && e.scope === 'สวน') byCrop.set(e.crop || 'ยังไม่ระบุ', (byCrop.get(e.crop || 'ยังไม่ระบุ') || 0) + toSatang(e.amount));
   return scopeSeg() + `<div class="card"><div class="row"><h2>${items.length} รายการ</h2><input id="month" type="month" value="${month}" style="width:auto;padding:6px"></div>
   ${items.map(e => lineHTML(e)).join('') || '<p class="muted">ไม่มีรายการในเดือนนี้</p>'}</div>
-  ${byCrop.size ? `<div class="card"><h2>ต้นทุนสวนแยกพืช (เดือนนี้)</h2>${[...byCrop].map(([c, s]) => `<div class="kv"><span>${esc(c)}</span><b>${baht(s / 100)}</b></div>`).join('')}<p class="muted" style="margin:6px 0 0">"ยังไม่ระบุ" และ "ส่วนกลาง" ยังไม่ได้ปันส่วนเข้าพืช</p></div>` : ''}`;
+  ${byCrop.size ? `<div class="card"><h2>ต้นทุนสวนแยกพืช (เดือนนี้)</h2>${[...byCrop].map(([c, s]) => `<div class="kv"><span>${esc(c)}</span><b>${baht(s / 100)}</b></div>`).join('')}<p class="muted" style="margin:6px 0 0">"ยังไม่ระบุ" และ "ส่วนกลาง" ยังไม่ได้ปันส่วนเข้าพืช</p></div>` : ''}
+  <div class="card"><button class="btn2" data-act="csv">ส่งออกตาราง CSV</button></div>`;
 }
 
 function shopsHTML() {
   const bal = shopBalances();
-  return `<div class="card"><h2>ยอดค้างร้าน</h2>${bal.length ? bal.map(([s, b]) => `<div class="kv"><span>${esc(s)}</span><span><b class="owe">${baht(b)}</b>${!viewer() && b > 0 ? ` <button class="link" data-payshop="${esc(s)}">จ่าย</button>` : ''}</span></div>`).join('') : '<p class="muted">ยังไม่มีหนี้ร้าน</p>'}</div>
+  return `<div class="card"><h2>ยอดค้างร้าน</h2>${bal.length ? bal.map(([s, b]) => `<div class="kv"><span>${esc(s)}</span><span><b class="owe">${baht(b)}</b>${!readOnly() && b > 0 ? ` <button class="link" data-payshop="${esc(s)}">จ่าย</button>` : ''}</span></div>`).join('') : '<p class="muted">ยังไม่มีหนี้ร้าน</p>'}</div>
   <p class="muted">ซื้อเชื่อ = นับเป็นต้นทุนทันที แต่เงินสดยังไม่ลด · จ่ายหนี้ร้าน = เงินสดลด แต่ไม่นับต้นทุนซ้ำ</p>`;
 }
 
-function sendHTML() {
-  const p = pendingCount();
-  return `<div class="card"><h2>ส่งข้อมูลให้แน็ก</h2>
-    <p>${p ? `มี <b>${p}</b> รายการที่แน็กยังไม่ได้รับ` : 'แน็กได้รับข้อมูลครบแล้ว ✓'}</p>
-    <p class="muted">ต้องมีเน็ต กดปุ่มแล้วเลือก LINE → ส่งให้แน็ก ส่งซ้ำได้ ไม่ทำให้รายการซ้ำ</p>
-    <button class="btn" data-act="send">📤 ส่งให้แน็กทาง LINE</button>
-    ${db.lastSentAt ? `<p class="muted">ส่งล่าสุด ${new Date(db.lastSentAt).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' })}</p>` : ''}
+function usersHTML() {
+  if (!isAdmin()) return '';
+  const books = store.users.filter(u => u.id !== me().id).map(u => {
+    const n = (store.books[u.id]?.events || []).length;
+    return `<div class="kv"><span>${esc(u.name)} <span class="muted">(${esc(u.username)})</span>${u.role === 'admin' ? '<span class="tag">admin</span>' : ''}<br><span class="muted">${n} การบันทึก</span></span>
+      <span style="white-space:nowrap"><button class="link" data-view="u:${u.id}">ดูสมุด</button><button class="link" data-resetpw="${u.id}">ตั้งรหัสใหม่</button></span></div>`;
+  }).join('');
+  const imports = Object.entries(store.imports).map(([k, imp]) => `<div class="kv"><span>${esc(imp.name)}<br><span class="muted">${imp.events.length} การบันทึก</span></span><button class="link" data-view="i:${esc(k)}">ดูสมุด</button></div>`).join('');
+  return `<div class="card"><div class="row"><h2>ผู้ใช้งานในเครื่องนี้</h2><button class="link" data-act="adduser">＋ เพิ่มผู้ใช้</button></div>
+    <div class="kv"><span>${esc(me().name)} <span class="muted">(${esc(me().username)})</span><span class="tag">ฉัน</span></span><span></span></div>
+    ${books || '<p class="muted">ยังไม่มีผู้ใช้อื่น กด "เพิ่มผู้ใช้"</p>'}
+    <p class="muted" style="margin:6px 0 0">แต่ละคนมีสมุดบัญชีของตัวเอง admin เปิดดูได้แต่แก้ไม่ได้</p></div>
+  <div class="card"><h2>สมุดที่รับมาจากเครื่องอื่น</h2>
+    ${imports || '<p class="muted">ยังไม่มี</p>'}
+    <label class="btn" style="text-align:center;margin-top:8px">📥 เปิดไฟล์ข้อมูลที่ส่งมา (.json)<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+    <p class="muted">ไฟล์ที่ผู้ใช้กด "ส่งข้อมูล" มาทาง LINE เปิดไฟล์เดิมซ้ำได้ รายการไม่ซ้ำ</p></div>`;
+}
+
+function accountHTML() {
+  const u = me(), p = pendingCount(), b = store.books[u.id] || emptyBook();
+  return `<div class="card"><h2>${esc(u.name)}</h2><p class="muted" style="margin:0">ไอดี: ${esc(u.username)}${u.role === 'admin' ? ' · ผู้ดูแลระบบ' : ''}</p></div>
+  <div class="card"><h2>ส่งข้อมูล</h2>
+    <p>${p ? `มี <b>${p}</b> รายการที่ยังไม่ได้ส่ง` : 'ส่งข้อมูลครบแล้ว ✓'}</p>
+    <p class="muted">ต้องมีเน็ต กดปุ่มแล้วเลือก LINE → ส่งให้ผู้ดูแล ส่งซ้ำได้ ไม่ทำให้รายการซ้ำ ไฟล์นี้ใช้เป็นข้อมูลสำรองด้วย</p>
+    <button class="btn" data-act="send">📤 ส่งข้อมูลทาง LINE</button>
+    ${b.lastSentAt ? `<p class="muted">ส่งล่าสุด ${thaiTime(b.lastSentAt)}</p>` : ''}
   </div>
-  <div class="card"><h2>สำรองข้อมูล</h2><p class="muted">ข้อมูลอยู่ในมือถือเครื่องนี้ ถ้าลบแอปหรือล้าง Safari ข้อมูลจะหาย ส่งให้แน็กบ่อย ๆ ถือเป็นการสำรองไปด้วย</p>
-  <button class="btn2" data-act="csv">ส่งออกตาราง CSV</button></div>`;
+  <div class="card"><h2>ความปลอดภัย</h2>
+    <button class="btn2" data-act="changepw" style="margin-bottom:8px">🔑 เปลี่ยนรหัสผ่าน</button>
+    <button class="btn2" data-act="logout">ออกจากระบบ</button>
+    <p class="muted">ข้อมูลทั้งหมดอยู่ในเครื่องนี้ ถ้าลบแอปหรือล้าง Safari ข้อมูลจะหาย</p></div>`;
 }
 
-function viewerMoreHTML() {
-  return `<div class="card"><h2>รับข้อมูลจากเพื่อน</h2><p class="muted">บันทึกไฟล์ที่เพื่อนส่งมาทาง LINE แล้วเลือกไฟล์ที่นี่ เปิดไฟล์เดิมซ้ำได้ รายการจะไม่ซ้ำ</p>
-  <label class="btn" style="text-align:center">📥 เลือกไฟล์ลุงเขียว (.json)<input type="file" id="importFile" accept=".json,application/json" hidden></label>
-  <p class="muted">มีข้อมูล ${current().length} รายการ · ${db.events.length} ประวัติการบันทึก</p></div>
-  <div class="card"><button class="btn2" data-act="csv">ส่งออกตาราง CSV</button></div>`;
+/* ===== Dialog helper ===== */
+function dialog(title, body, onSubmit) {
+  const f = $('form');
+  f.innerHTML = `<div class="row"><h2 style="margin:0">${title}</h2><button type="button" class="link" data-act="close">✕ ปิด</button></div>${body}<div class="err" id="err"></div><button class="btn" type="submit">💾 บันทึก</button>`;
+  f.onclick = ev => { const b = ev.target.closest('button'); if (b && b.dataset.act === 'close') $('dlg').close(); };
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const btn = f.querySelector('[type=submit]'); btn.disabled = true;
+    try { const msg = await onSubmit(Object.fromEntries(new FormData(f))); if (msg) $('err').textContent = msg; else $('dlg').close(); }
+    finally { btn.disabled = false; }
+  };
+  $('dlg').showModal();
 }
 
-function renderWelcome() {
-  $('nav').innerHTML = ''; $('net').textContent = '';
-  $('view').innerHTML = installHint() + `<div class="card"><h2>ยินดีต้อนรับสู่ลุงเขียว</h2><p>เครื่องนี้เป็นของใคร?</p>
-  <button class="btn" data-role="owner" style="margin-bottom:10px">👨‍🌾 เจ้าของสวน (จดบัญชี)</button>
-  <button class="btn2" data-role="viewer">👀 แน็ก (ดูข้อมูลที่เพื่อนส่งมา)</button>
-  <p class="muted">เลือกครั้งเดียว เปลี่ยนภายหลังไม่ได้ในเครื่องนี้</p></div>`;
+const validUsername = s => /^[a-z0-9._-]{2,30}$/.test(s);
+function addUserForm() {
+  dialog('เพิ่มผู้ใช้', `<label>ชื่อที่แสดง<input name="name" maxlength="40" required placeholder="เช่น พี่เอก"></label>
+    <label>ไอดี (ภาษาอังกฤษ/ตัวเลข 2–30 ตัว)<input name="username" maxlength="30" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+    <label>รหัสผ่าน (อย่างน้อย 4 ตัว)<input name="password" type="password" autocomplete="new-password" required></label>
+    <label><span><input type="checkbox" name="admin" style="width:auto"> ให้เป็นผู้ดูแลระบบด้วย</span></label>`, async d => {
+    const name = String(d.name || '').trim(), username = String(d.username || '').trim().toLowerCase(), pw = String(d.password || '');
+    if (!name) return 'ใส่ชื่อที่แสดง';
+    if (!validUsername(username)) return 'ไอดีใช้ได้เฉพาะ a-z 0-9 . _ - ยาว 2–30 ตัว';
+    if (store.users.some(u => u.username === username)) return 'ไอดีนี้มีอยู่แล้ว';
+    if (pw.length < 4) return 'รหัสผ่านต้องมีอย่างน้อย 4 ตัว';
+    const u = await makeUser(uid(), username, name, pw, d.admin ? 'admin' : 'user');
+    store.users.push(u); store.books[u.id] = emptyBook(); persist(); render(); toast('เพิ่มผู้ใช้ ' + name + ' แล้ว');
+  });
+}
+function setPasswordForm(userId, own) {
+  const u = store.users.find(x => x.id === userId);
+  dialog(own ? 'เปลี่ยนรหัสผ่าน' : 'ตั้งรหัสใหม่ให้ ' + esc(u.name),
+    (own ? '<label>รหัสผ่านเดิม<input name="old" type="password" autocomplete="current-password" required></label>' : '') +
+    `<label>รหัสผ่านใหม่ (อย่างน้อย 4 ตัว)<input name="pw1" type="password" autocomplete="new-password" required></label>
+     <label>พิมพ์รหัสผ่านใหม่อีกครั้ง<input name="pw2" type="password" autocomplete="new-password" required></label>`, async d => {
+    if (own && await hashPw(String(d.old || ''), u.salt) !== u.hash) return 'รหัสผ่านเดิมไม่ถูกต้อง';
+    if (String(d.pw1).length < 4) return 'รหัสผ่านต้องมีอย่างน้อย 4 ตัว';
+    if (d.pw1 !== d.pw2) return 'รหัสผ่านใหม่สองช่องไม่ตรงกัน';
+    u.salt = uid(); u.hash = await hashPw(d.pw1, u.salt); u.defaultPw = d.pw1 === 'admin'; persist(); render(); toast('เปลี่ยนรหัสผ่านแล้ว');
+  });
 }
 
 /* ===== Entry form ===== */
 function openForm(kind, base, presetShop) {
-  if (viewer()) return;
+  if (readOnly()) return;
   const e = base || { kind, scope: 'สวน', date: today(), crop: 'ยังไม่ระบุ', plot: 'ยังไม่ระบุ', note: '', shop: presetShop || '' };
   kind = e.kind;
   const k = KINDS[kind];
@@ -297,14 +430,14 @@ function openForm(kind, base, presetShop) {
       if (toSatang(amount) > left) return $('err').textContent = `ร้านนี้ค้างอยู่ ${baht(left / 100)} จ่ายเกินยอดค้างไม่ได้`;
     }
     const ev2 = {
-      id: uid(), eid: base ? base.eid : uid(), v: base ? base.v + 1 : 1, at: Date.now(),
+      id: uid(), eid: base ? base.eid : uid(), v: base ? base.v + 1 : 1, at: Date.now(), by: store.session,
       kind, amount: Math.round(amount * 100) / 100, scope: d.scope === 'บ้าน' ? 'บ้าน' : 'สวน',
       date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : today(),
       note: String(d.note || '').trim().slice(0, 80), shop: String(d.shop || '').trim().slice(0, 60),
       crop: CROPS.includes(d.crop) ? d.crop : 'ยังไม่ระบุ', plot: PLOTS.includes(d.plot) ? d.plot : 'ยังไม่ระบุ', void: false
     };
     if (kind !== 'credit' && kind !== 'payshop') ev2.shop = '';
-    db.events.push(ev2); persist();
+    currentBook().events.push(ev2); persist();
     $('dlg').close(); render(); toast('✓ บันทึกแล้ว');
   };
   f.onclick = ev => {
@@ -325,7 +458,7 @@ function confirmVoid(base) {
     if (left < -0.001) { $('err').textContent = 'ยกเลิกไม่ได้ เพราะจ่ายหนี้ร้านนี้ไปแล้ว ให้ยกเลิกรายการจ่ายหนี้ร้านก่อน'; return false; }
   }
   if (!confirm('ยกเลิกรายการนี้? (ประวัติยังเก็บไว้)')) return false;
-  db.events.push({ ...base, id: uid(), v: base.v + 1, at: Date.now(), void: true });
+  currentBook().events.push({ ...base, id: uid(), v: base.v + 1, at: Date.now(), by: store.session, void: true });
   persist(); render(); toast('ยกเลิกรายการแล้ว');
   return true;
 }
@@ -335,8 +468,8 @@ function openDetail(eid) {
   const hist = historyOf(eid);
   $('form').innerHTML = `<div class="row"><h2 style="margin:0">รายละเอียด</h2><button type="button" class="link" data-act="close">✕ ปิด</button></div>
   ${lineHTML(cur, false)}
-  <details ${hist.length > 1 ? 'open' : ''}><summary>ประวัติ ${hist.length} ครั้ง</summary>${hist.map(h => `<div class="muted">ครั้งที่ ${h.v} · ${new Date(h.at).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' })} · ${h.void ? 'ยกเลิก' : KINDS[h.kind].label + ' ' + baht(Number(h.amount)) + (h.note ? ' · ' + esc(h.note) : '') + (h.shop ? ' · ' + esc(h.shop) : '') + ' · ' + h.scope}</div>`).join('')}</details>
-  ${!viewer() && !cur.void ? '<button type="button" class="btn" data-act="edit">✏️ แก้ไข</button>' : ''}`;
+  <details ${hist.length > 1 ? 'open' : ''}><summary>ประวัติ ${hist.length} ครั้ง</summary>${hist.map(h => `<div class="muted">ครั้งที่ ${h.v} · ${thaiTime(h.at)} · ${h.void ? 'ยกเลิก' : KINDS[h.kind].label + ' ' + baht(Number(h.amount)) + (h.note ? ' · ' + esc(h.note) : '') + (h.shop ? ' · ' + esc(h.shop) : '') + ' · ' + h.scope}</div>`).join('')}</details>
+  ${!readOnly() && !cur.void ? '<button type="button" class="btn" data-act="edit">✏️ แก้ไข</button>' : ''}`;
   $('form').onsubmit = ev => ev.preventDefault();
   $('form').onclick = ev => {
     const b = ev.target.closest('button'); if (!b) return;
@@ -348,20 +481,22 @@ function openDetail(eid) {
 
 /* ===== Send / import ===== */
 function exportPayload() {
-  return JSON.stringify({ app: 'lungkhiao', format: 1, exportedAt: Date.now(), events: db.events });
+  const u = me();
+  return JSON.stringify({ app: 'newfarm', format: 2, exportedAt: Date.now(), from: { id: u.id, username: u.username, name: u.name }, events: store.books[u.id].events });
 }
-async function sendToNaek() {
-  const ids = db.events.map(e => e.id);
-  const name = 'ลุงเขียว-' + today() + '.json';
+async function sendData() {
+  const book = store.books[store.session];
+  const ids = book.events.map(e => e.id);
+  const name = 'New-Farm-' + me().username + '-' + today() + '.json';
   const file = new File([exportPayload()], name, { type: 'application/json' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'ข้อมูลลุงเขียว' });
+      await navigator.share({ files: [file], title: 'ข้อมูล New-Farm' });
     } else {
       download(file, name);
-      if (!confirm('ดาวน์โหลดไฟล์แล้ว ส่งไฟล์นี้ให้แน็กแล้วใช่ไหม?')) return;
+      if (!confirm('ดาวน์โหลดไฟล์แล้ว ส่งไฟล์นี้ให้ผู้ดูแลแล้วใช่ไหม?')) return;
     }
-    db.sent = [...new Set([...db.sent, ...ids])]; db.lastSentAt = Date.now(); persist(); render(); toast('✓ ส่งแล้ว');
+    book.sent = [...new Set([...book.sent, ...ids])]; book.lastSentAt = Date.now(); persist(); render(); toast('✓ ส่งแล้ว');
   } catch (err) {
     if (err && err.name === 'AbortError') return toast('ยังไม่ได้ส่ง');
     toast('ส่งไม่สำเร็จ ลองใหม่อีกครั้ง');
@@ -376,38 +511,48 @@ function validEvent(e) {
     Number(e.amount) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && ['สวน', 'บ้าน'].includes(e.scope) && Number.isFinite(e.at);
 }
 async function importFile(file) {
+  if (!isAdmin()) return;
   try {
     const data = JSON.parse(await file.text());
-    if (data.app !== 'lungkhiao' || !Array.isArray(data.events)) throw 0;
-    const have = new Set(db.events.map(e => e.id));
+    if (!['newfarm', 'lungkhiao'].includes(data.app) || !Array.isArray(data.events)) throw 0;
+    const key = data.from && typeof data.from.id === 'string' ? data.from.id.slice(0, 60) : 'legacy';
+    const label = data.from ? `${String(data.from.name || '').slice(0, 40)} (${String(data.from.username || '').slice(0, 30)})` : 'ข้อมูลเดิม (รับมา)';
+    const imp = store.imports[key] || (store.imports[key] = { name: label, events: [] });
+    imp.name = label;
+    const have = new Set(imp.events.map(e => e.id));
     let added = 0;
-    for (const e of data.events) if (validEvent(e) && !have.has(e.id)) { db.events.push(e); have.add(e.id); added++; }
+    for (const e of data.events) if (validEvent(e) && !have.has(e.id)) { imp.events.push(e); have.add(e.id); added++; }
     persist(); render(); toast(added ? `รับข้อมูลใหม่ ${added} รายการ` : 'ไม่มีข้อมูลใหม่ (ไฟล์นี้เคยเปิดแล้ว)');
-  } catch { toast('ไฟล์นี้ไม่ใช่ข้อมูลลุงเขียว'); }
+  } catch { toast('ไฟล์นี้ไม่ใช่ข้อมูล New-Farm'); }
 }
 function exportCsv() {
   const head = ['วันที่', 'ประเภท', 'บัญชี', 'เรื่อง', 'ร้าน', 'พืช', 'แปลง', 'บาท', 'สถานะ', 'แก้ไขครั้งที่'];
   const rows = current().map(e => [e.date, KINDS[e.kind].label, e.scope, e.note, e.shop, e.crop, e.plot, e.amount, e.void ? 'ยกเลิก' : 'ใช้งาน', e.v]);
   const csv = '﻿' + [head, ...rows].map(r => r.map(v => '"' + String(v ?? '').replace(/^[=+@\-\t\r]/, "'$&").replace(/"/g, '""') + '"').join(',')).join('\r\n');
-  download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'ลุงเขียว-' + today() + '.csv');
+  download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'New-Farm-' + today() + '.csv');
 }
 
 /* ===== Events ===== */
 document.addEventListener('click', ev => {
-  const b = ev.target.closest('button'); if (!b || b.closest('#form')) return;
-  if (b.dataset.role) { db.role = b.dataset.role; persist(); tab = 'home'; render(); }
+  const b = ev.target.closest('button'); if (!b || b.closest('#form') || b.closest('#loginForm')) return;
   if (b.dataset.tab) { tab = b.dataset.tab; render(); scrollTo(0, 0); }
   if (b.dataset.scope) { scope = b.dataset.scope; render(); }
   if (b.dataset.new) openForm(b.dataset.new);
   if (b.dataset.payshop) openForm('payshop', null, b.dataset.payshop);
-  if (b.dataset.act === 'send') sendToNaek();
-  if (b.dataset.act === 'csv') exportCsv();
+  if (b.dataset.view !== undefined && isAdmin()) { viewing = b.dataset.view || null; tab = 'home'; render(); scrollTo(0, 0); }
+  if (b.dataset.resetpw && isAdmin()) setPasswordForm(b.dataset.resetpw, false);
+  const act = b.dataset.act;
+  if (act === 'send') sendData();
+  if (act === 'csv') exportCsv();
+  if (act === 'adduser' && isAdmin()) addUserForm();
+  if (act === 'changepw') setPasswordForm(store.session, true);
+  if (act === 'logout') logout();
 });
 document.addEventListener('click', ev => { const l = ev.target.closest('[data-open]'); if (l && !l.closest('#form')) openDetail(l.dataset.open); });
 document.addEventListener('change', ev => { if (ev.target.id === 'importFile' && ev.target.files[0]) { importFile(ev.target.files[0]); ev.target.value = ''; } });
-window.addEventListener('storage', () => { db = load() || db; render(); });
+window.addEventListener('storage', () => { store = loadStore() || store; render(); });
 
-render();
+initStore().then(render).catch(() => { $('view').innerHTML = '<div class="card">เปิดแอปไม่สำเร็จ ต้องเปิดผ่านลิงก์ https เท่านั้น</div>'; });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>

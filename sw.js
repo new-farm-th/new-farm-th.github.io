@@ -1,5 +1,5 @@
-// Offline cache for Lung Khiao. Bump VERSION whenever any app file changes.
-const VERSION = 'lungkhiao-v1';
+// Offline cache for New-Farm. Bump VERSION whenever any app file changes.
+const VERSION = 'newfarm-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
